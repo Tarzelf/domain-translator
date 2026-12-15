@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""dt: build a domain-translator prompt and print it, or pipe it to a model CLI you already use.
+
+Examples:
+  dt fix --to "game design" "make the ui less cluttered and the guy should roll"
+  dt translate --from "software engineering" --to "medical robotics" < idea.txt
+  dt fix "..." --run "codex exec --skip-git-repo-check -"
+"""
+import argparse
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+SKILL = Path(__file__).resolve().parent.parent / "skills" / "domain-translator" / "SKILL.md"
+
+
+def load_skill() -> str:
+    text = SKILL.read_text(encoding="utf-8")
+    if text.startswith("---"):
+        end = text.find("\n---", 3)
+        if end != -1:
+            text = text[end + 4:]
+    return text.strip()
+
+
+def build_prompt(mode: str, text: str, source: str | None, target: str | None) -> str:
+    lines = [load_skill(), "", "---", "", f"Mode: {mode}"]
+    if source:
+        lines.append(f"Source field: {source}")
+    lines.append(f"Target field: {target}" if target else "Target field: not given, infer it")
+    lines += ["", "Input:", '"""', text.strip(), '"""']
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="dt", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="mode", required=True)
+    for name in ("fix", "translate"):
+        s = sub.add_parser(name)
+        s.add_argument("text", nargs="*", help="input text; read from stdin if omitted")
+        s.add_argument("--from", dest="source", help="field the input is written in")
+        s.add_argument("--to", dest="target", help="field to write it in")
+        s.add_argument("--run", help="command that reads a prompt on stdin, e.g. 'codex exec -' or 'claude -p'")
+    a = p.parse_args(argv)
+
+    text = " ".join(a.text) if a.text else ("" if sys.stdin.isatty() else sys.stdin.read())
+    if not text.strip():
+        p.error("no input text (pass it as an argument or on stdin)")
+    if a.mode == "translate" and not a.source:
+        p.error("translate needs --from")
+
+    prompt = build_prompt(a.mode, text, a.source, a.target)
+    if not a.run:
+        sys.stdout.write(prompt)
+        return 0
+    return subprocess.run(shlex.split(a.run), input=prompt, text=True).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())
