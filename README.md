@@ -2,7 +2,7 @@
 
 Turn a rough prompt into the one an expert would write, or describe an idea in the words of a field you know and get it back in the words of the field it belongs to.
 
-It is one agent skill file plus a small CLI. It uses whatever model you already run. No API keys, no server, no proxy.
+It is one agent skill file plus a small optional CLI. Any agent can pick it up with no setup. It uses whatever model you already run. No API keys, no server, no proxy.
 
 ## What it does
 
@@ -37,43 +37,73 @@ Full runs, unedited:
 
 ## Install
 
-Clone the repo:
+The skill is one file: [`skills/domain-translator/SKILL.md`](skills/domain-translator/SKILL.md). It has no dependencies. Copy it, or point your agent at it. To try it without cloning, give the agent this link: https://raw.githubusercontent.com/Tarzelf/domain-translator/main/skills/domain-translator/SKILL.md
+
+To clone:
 
 ```sh
 git clone https://github.com/Tarzelf/domain-translator.git
 cd domain-translator
 ```
 
-### As an agent skill
+### Any agent, no install
 
-Copy `skills/domain-translator` into your agent's skills folder:
+Put [`AGENTS.md`](AGENTS.md) in the root of a project, or add its "When to use it" and "How to use it inline" sections to the `AGENTS.md` your agent already reads. The agent then reads SKILL.md when a prompt is rough or when someone asks to describe an idea in another field's terms.
 
-| Agent | Folder |
-| --- | --- |
-| Cursor | `~/.cursor/skills/` |
-| Claude Code | `~/.claude/skills/` |
-| Codex | `~/.agents/skills/` |
+Or give the agent the raw link above and ask it to save the file as a skill.
+
+### Cursor
+
+Skills: copy the folder into your skills directory.
+
+```sh
+mkdir -p ~/.cursor/skills
+cp -R skills/domain-translator ~/.cursor/skills/
+```
+
+Rules: copy SKILL.md to `.cursor/rules/domain-translator.mdc` in your project and set it to apply when relevant, or paste its contents into a rule. You can also paste [`prompt.md`](prompt.md) into a rule.
+
+### Claude Code
+
+Skills folder:
 
 ```sh
 mkdir -p ~/.claude/skills
 cp -R skills/domain-translator ~/.claude/skills/
 ```
 
-Then ask for it by name: `/domain-translator fix my prompt: ...` or `/domain-translator I'm a software engineer, put this in medical-robotics terms: ...`
+For one project, use `.claude/skills/` instead. The skill then shows up as `/domain-translator`, and Claude can also pick it up on its own from its description.
+
+Plugin: the repo ships a plugin manifest in `.claude-plugin/plugin.json`, so you can load the folder as a plugin if you keep a local marketplace.
+
+### Codex
+
+Codex reads `AGENTS.md`. For one project, copy this repo's `AGENTS.md` and the `skills/` folder into the project root. For every project, add the contents of `AGENTS.md` to `~/.codex/AGENTS.md` and copy the skill folder to `~/.agents/skills/`.
+
+### Shared skills used by a team of agents
+
+Copy `skills/domain-translator/` into the shared skills folder your agents load, so every agent sees it. The frontmatter uses only `name` and `description`, so loaders that read the standard format will find it. Roll it out by giving each agent the raw link above.
+
+### Generic agents
+
+Copy `SKILL.md` into whatever folder the agent loads instructions from, or paste [`prompt.md`](prompt.md) into its system prompt.
 
 ### In any chat app
 
-Paste `skills/domain-translator/SKILL.md` into the chat, then add `Mode: fix` or `Mode: translate`, the fields, and your text.
+Paste [`prompt.md`](prompt.md) into ChatGPT, Grok, Claude or Gemini, then send your text. Start with `fix:` or `translate: software -> law:` to pick a mode, or let the model choose.
 
 ### With the CLI
 
-Needs Python 3.10 or newer. No packages to install.
+Optional. Needs Python 3.10 or newer. No packages to install.
 
 ```sh
-# print the full prompt, then paste it anywhere
+# print the self-contained prompt, then pipe it into a model CLI you already use
+bin/dt --print | codex exec --skip-git-repo-check -
+
+# print a full prompt for one input, then paste it anywhere
 bin/dt fix --to "game design" "the roll feels floaty, make it feel good"
 
-# or pipe it straight into a model CLI you already use
+# or pipe it straight into a model CLI
 bin/dt translate --from "software engineering" --to "medical robotics" \
   --run "codex exec --skip-git-repo-check -" < idea.txt
 
@@ -88,7 +118,7 @@ bin/dt fix --to "law" --run "claude -p" < rant.txt
 python3 -m unittest discover -s tests
 ```
 
-The tests check prompt building and the CLI. They do not judge model output; the [examples](examples/) show that.
+The tests check prompt building, the CLI, and that [`prompt.md`](prompt.md) matches SKILL.md. If you edit SKILL.md, run `python3 scripts/build_prompt.py` to regenerate prompt.md. The tests do not judge model output; the [examples](examples/) show that.
 
 ## Limits
 

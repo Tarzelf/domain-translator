@@ -1,0 +1,7 @@
+{
+  "name": "domain-translator",
+  "description": "Turn a rough prompt into an expert one, or translate an idea from one field's vocabulary into another's, with a term map and where the analogy breaks.",
+  "version": "0.2.0",
+  "license": "MIT",
+  "repository": "https://github.com/Tarzelf/domain-translator"
+}

@@ -54,5 +54,40 @@ class CliTests(unittest.TestCase):
         self.assertIn("hello there", r.stdout)
 
 
+class SyncTests(unittest.TestCase):
+    def test_prompt_md_in_sync_with_skill(self):
+        r = subprocess.run([sys.executable, str(ROOT / "scripts" / "build_prompt.py"), "--check"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_check_fails_when_skill_changes(self):
+        import shutil, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d) / "repo"
+            shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+            skill = tmp / "skills" / "domain-translator" / "SKILL.md"
+            skill.write_text(skill.read_text() + "\nAn extra line.\n")
+            r = subprocess.run([sys.executable, str(tmp / "scripts" / "build_prompt.py"), "--check"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 1)
+
+    def test_prompt_md_has_no_frontmatter(self):
+        self.assertNotIn("name: domain-translator", (ROOT / "prompt.md").read_text())
+
+    def test_skill_frontmatter_is_standard(self):
+        text = (ROOT / "skills" / "domain-translator" / "SKILL.md").read_text()
+        self.assertTrue(text.startswith("---\nname: domain-translator\ndescription: "))
+        keys = [l.split(":")[0] for l in text.split("---")[1].strip().splitlines()]
+        self.assertEqual(keys, ["name", "description"])
+
+    def test_agents_md_points_to_skill(self):
+        self.assertIn("skills/domain-translator/SKILL.md", (ROOT / "AGENTS.md").read_text())
+
+
+class PrintTests(unittest.TestCase):
+    def test_print_outputs_prompt_md(self):
+        r = subprocess.run(DT + ["--print"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(r.stdout, (ROOT / "prompt.md").read_text())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,6 +5,8 @@ Examples:
   dt fix --to "game design" "make the ui less cluttered and the guy should roll"
   dt translate --from "software engineering" --to "medical robotics" < idea.txt
   dt fix "..." --run "codex exec --skip-git-repo-check -"
+  dt --print
+  dt --print | codex exec --skip-git-repo-check -
 """
 import argparse
 import shlex
@@ -34,6 +36,11 @@ def build_prompt(mode: str, text: str, source: str | None, target: str | None) -
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv == ["--print"]:
+        sys.stdout.write((SKILL.parent.parent.parent / "prompt.md").read_text(encoding="utf-8"))
+        return 0
+
     p = argparse.ArgumentParser(prog="dt", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="mode", required=True)
     for name in ("fix", "translate"):
